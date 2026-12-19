@@ -1,0 +1,46 @@
+.page { max-width: 1200px; margin: 0 auto; padding: 32px 20px 60px; }
+.title { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+.restaurant { font-size: 0.9rem; color: var(--color-text-light); margin-bottom: 24px; }
+
+.layout { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
+
+.items { display: flex; flex-direction: column; gap: 12px; }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+}
+.img { width: 70px; height: 60px; object-fit: cover; border-radius: var(--radius-sm); flex-shrink: 0; }
+.info { flex: 1; }
+.name { font-size: 0.9rem; font-weight: 600; }
+.unitPrice { font-size: 0.78rem; color: var(--color-text-light); margin-top: 2px; }
+
+.stepper { display: flex; align-items: center; gap: 0; border: 2px solid var(--color-primary); border-radius: var(--radius-sm); overflow: hidden; }
+.stepBtn { background: var(--color-primary); color: #fff; border: none; padding: 6px 10px; display: flex; align-items: center; }
+.stepBtn:hover { background: var(--color-primary-dark); }
+.qty { width: 30px; text-align: center; font-weight: 700; font-size: 0.9rem; }
+
+.total { font-size: 0.95rem; font-weight: 700; min-width: 72px; text-align: right; }
+.removeBtn { background: none; border: none; color: var(--color-text-light); padding: 4px; transition: color 0.15s; }
+.removeBtn:hover { color: #c0392b; }
+
+.sidebar { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 76px; }
+.checkoutBtn { width: 100%; }
+
+.empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 80px 20px; gap: 12px; text-align: center;
+}
+.emptyIcon { color: var(--color-primary); margin-bottom: 8px; }
+.empty h2 { font-size: 1.3rem; font-weight: 700; }
+.empty p { color: var(--color-text-light); margin-bottom: 12px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; }
+}

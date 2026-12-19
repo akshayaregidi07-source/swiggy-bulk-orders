@@ -21,11 +21,14 @@
  */
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Trash2, ShoppingBag, Info, Users } from 'lucide-react'
+import { Trash2, ShoppingBag, Users } from 'lucide-react'
 import { useCart } from '../../context/CartContext'
 import { useGuestCount } from '../../context/GuestCountContext'
 import { getRestaurantById } from '../../data/restaurants'
 import QuantitySelector from './QuantitySelector'
+import PeopleSelector from '../discounts/PeopleSelector'
+import PricingBreakdown from '../discounts/PricingBreakdown'
+import { calculateBulkPricing } from '../../utils/pricing'
 import './ordering.css'
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
@@ -95,9 +98,11 @@ function CartItemRow({ item }) {
 }
 
 // ─── Order summary sidebar ────────────────────────────────────────────────────
+// Integration: Likitha's PeopleSelector + PricingBreakdown replace the placeholder.
 function OrderSummary({ cartItems, getCartSubtotal, getTotalItems }) {
-  const { guestCount } = useGuestCount()
+  const { numberOfPeople } = useCart()
   const subtotal    = getCartSubtotal()
+  const pricing     = calculateBulkPricing(subtotal, numberOfPeople)
   const totalItems  = getTotalItems()
   const totalDishes = cartItems.length
 
@@ -109,39 +114,17 @@ function OrderSummary({ cartItems, getCartSubtotal, getTotalItems }) {
 
       <div className="cart-order-summary__body">
         <div className="cart-order-summary__row">
-          <span>Dishes ({totalDishes} items)</span>
-          <span>{totalItems} pieces</span>
-        </div>
-        <div className="cart-order-summary__row">
-          <span>
-            <Users size={13} style={{ display:'inline', marginRight:4, verticalAlign:'middle' }} />
-            Ordering for
-          </span>
-          <span style={{ fontWeight: 700, color: '#FC8019' }}>{guestCount} people</span>
-        </div>
-        <div className="cart-order-summary__row">
-          <span>Food subtotal</span>
-          <span>{formatINR(subtotal)}</span>
+          <span>Dishes ({totalDishes} items, {totalItems} pieces)</span>
         </div>
 
-        {/* ── LIKITHA: insert your discount component here ───────────────
-            Your component sits between the subtotal row and the total row.
-            It should receive `subtotal` as a prop and render:
-              – People count selector
-              – Applicable discount %
-              – Discount amount
-              – Final payable amount
-            Until it's integrated, we show a placeholder note.
-        ─────────────────────────────────────────────────────────────────── */}
-        <div className="cart-order-summary__discount-note">
-          <Info size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-          Bulk discounts (5–20%) will be applied based on the number of people
-          at checkout. Likitha's pricing module calculates the final amount.
+        {/* Likitha's people selector */}
+        <div style={{ marginTop: 12, marginBottom: 4 }}>
+          <PeopleSelector />
         </div>
 
-        <div className="cart-order-summary__row cart-order-summary__row--total">
-          <span>Subtotal (before discount)</span>
-          <span>{formatINR(subtotal)}</span>
+        {/* Likitha's pricing breakdown */}
+        <div style={{ marginTop: 8 }}>
+          <PricingBreakdown pricing={pricing} numberOfPeople={numberOfPeople} />
         </div>
       </div>
 

@@ -1,0 +1,90 @@
+.card {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+  color: var(--color-primary);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.rowLabel { color: var(--color-text-light); }
+.rowValue { font-weight: 500; color: var(--color-text); }
+
+.discountRow .rowLabel { color: var(--color-success); }
+.discountValue {
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.noDiscountRow .rowLabel { color: var(--color-text-light); }
+.noDiscountRow .discountValue {
+  color: var(--color-text-light);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.divider {
+  border: none;
+  border-top: 2px dashed var(--color-border);
+}
+
+.totalRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.totalLabel {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+.totalValue {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.savings {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #e8f5ed;
+  color: var(--color-success);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.ineligible {
+  font-size: 0.82rem;
+  color: var(--color-text-light);
+  background: var(--color-bg);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  text-align: center;
+}

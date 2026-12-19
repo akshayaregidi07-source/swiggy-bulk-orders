@@ -17,6 +17,7 @@
  *  Likitha (Bulk Discounts)
  *    – Use `discountSlabs` exported below for the authoritative slab config.
  *    – Cart subtotal is supplied by CartContext; apply slabs to that value.
+ *    – pricing.js DISCOUNT_SLABS mirrors these values.
  *
  *  Yasasvi (Checkout & Scheduling)
  *    – Read cart + restaurantId from CartContext (see src/context/CartContext.jsx).
@@ -36,15 +37,16 @@
  * }
  */
 
-// ─── Discount slabs (Likitha's module reads these) ───────────────────────────
+// ─── Discount slabs (Likitha's module reads these) ──────────────────────────
+// These are the authoritative slabs. pricing.js mirrors them.
 export const discountSlabs = [
-  { minPeople: 10, maxPeople: 19, discountPercent: 5 },
+  { minPeople: 10, maxPeople: 19, discountPercent: 5  },
   { minPeople: 20, maxPeople: 29, discountPercent: 10 },
   { minPeople: 30, maxPeople: 39, discountPercent: 15 },
   { minPeople: 40, maxPeople: 50, discountPercent: 20 },
 ]
 
-// ─── Restaurant data ──────────────────────────────────────────────────────────
+// ─── Restaurant data ─────────────────────────────────────────────────────────
 export const restaurants = [
   {
     id: 1,
@@ -344,9 +346,76 @@ export const restaurants = [
       },
     ],
   },
+  {
+    id: 4,
+    name: "Domino's Party Pack",
+    cuisine: 'Pizza, Italian',
+    rating: 4.1,
+    deliveryTime: '45–60 min',
+    minPeople: 10,
+    maxPeople: 50,
+    bulkDiscount: true,
+    image:
+      'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&auto=format&fit=crop',
+    address: 'Madhapur, Hyderabad',
+    description:
+      'Party-sized pizzas and sides for every gathering. Order multiple large pizzas and share the joy.',
+    menu: [
+      {
+        id: 401,
+        name: 'Large Margherita Pizza',
+        description: 'Classic tomato sauce with fresh mozzarella and basil.',
+        price: 320,
+        image:
+          'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=400&auto=format&fit=crop',
+        category: 'Pizza',
+        isVeg: true,
+        isPopular: true,
+        servingSize: 'Serves 2–3',
+      },
+      {
+        id: 402,
+        name: 'Large Pepperoni Pizza',
+        description: 'Generously loaded with pepperoni and double cheese.',
+        price: 420,
+        image:
+          'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&auto=format&fit=crop',
+        category: 'Pizza',
+        isVeg: false,
+        isPopular: true,
+        servingSize: 'Serves 2–3',
+      },
+      {
+        id: 403,
+        name: 'Pasta Arabiata',
+        description: 'Penne in a spicy tomato basil sauce with fresh herbs.',
+        price: 220,
+        image:
+          'https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?w=400&auto=format&fit=crop',
+        category: 'Pasta',
+        isVeg: true,
+        isPopular: false,
+        servingSize: 'Serves 2',
+      },
+      {
+        id: 404,
+        name: 'Choco Lava Cake (4 pcs)',
+        description: 'Warm chocolate cake with a gooey molten centre.',
+        price: 180,
+        image:
+          'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=400&auto=format&fit=crop',
+        category: 'Desserts',
+        isVeg: true,
+        isPopular: false,
+        servingSize: '4 pieces',
+      },
+    ],
+  },
 ]
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 export function getRestaurantById(id) {
   return restaurants.find((r) => r.id === Number(id)) || null
 }
+
+export default restaurants

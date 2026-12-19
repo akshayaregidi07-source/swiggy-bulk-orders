@@ -19,12 +19,12 @@ import './Navbar.css'
 
 export default function Navbar() {
   const { getTotalItems } = useCart()
-  const { guestCount } = useGuestCount()
-  const totalItems = getTotalItems()
-  const location = useLocation()
-  const navigate = useNavigate()
+  const { guestCount }    = useGuestCount()
+  const totalItems        = getTotalItems()
+  const location          = useLocation()
+  const navigate          = useNavigate()
 
-  // Not rendered on the home page — Home has its own header
+  // Not rendered on the home page – Home has its own header
   if (location.pathname === '/') return null
 
   const isCart = location.pathname === '/cart'
@@ -33,11 +33,7 @@ export default function Navbar() {
     <nav className="navbar">
       <div className="navbar__inner">
         {/* Back button */}
-        <button
-          className="navbar__back"
-          onClick={() => navigate(-1)}
-          aria-label="Go back"
-        >
+        <button className="navbar__back" onClick={() => navigate(-1)} aria-label="Go back">
           <ChevronLeft size={22} color="#fff" />
         </button>
 

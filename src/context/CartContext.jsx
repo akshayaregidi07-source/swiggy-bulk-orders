@@ -1,14 +1,15 @@
 /**
  * CartContext – Bulk Ordering & Cart Management
  * Developer: Akshaya (feature/bulk-ordering)
+ * Integration: Likitha's numberOfPeople added to shared state (feature/bulk-discounts)
  *
- * ─── TEAM INTEGRATION NOTES ─────────────────────────────────────────────────
+ * ═══ TEAM INTEGRATION NOTES ════════════════════════════════════════════════
  *
  *  How to consume in any component:
  *    import { useCart } from '../context/CartContext'
  *    const { cartItems, addToCart, removeFromCart, ... } = useCart()
  *
- *  CartProvider wraps the entire app in App.jsx — no extra setup needed.
+ *  CartProvider wraps the entire app in App.jsx – no extra setup needed.
  *
  *  Cart item shape:
  *    {
@@ -22,42 +23,58 @@
  *    }
  *
  *  Exported values / functions:
- *    cartItems          – array of cart items
- *    cartRestaurantId   – id of the restaurant currently in the cart (null if empty)
- *    addToCart(item, restaurantId)  – adds or merges an item
+ *    cartItems            – array of cart items
+ *    cartRestaurantId     – id of the restaurant currently in the cart (null if empty)
+ *    numberOfPeople       – guest count (10–50), owned here for discount integration
+ *    setNumberOfPeople(n) – update guest count (clamped 10–50)
+ *    addToCart(item, restaurantId, quantity?)
  *    removeFromCart(itemId)
  *    updateQuantity(itemId, newQty) – removes item if newQty < 1
  *    clearCart()
- *    getCartSubtotal()  – returns raw INR subtotal (Likitha applies discounts on top)
- *    getTotalItems()    – total piece count across all cart items
+ *    getCartSubtotal()    – returns raw INR subtotal (Likitha applies discounts on top)
+ *    getTotalItems()      – total piece count across all cart items
  *
  *  LocalStorage key: 'swiggy_bulk_cart'
- * ─────────────────────────────────────────────────────────────────────────────
+ * ════════════════════════════════════════════════════════════════════════════
  */
 
 import React, { createContext, useContext, useReducer, useEffect } from 'react'
 
-// ─── Storage helpers ──────────────────────────────────────────────────────────
+export const GUEST_MIN = 10
+export const GUEST_MAX = 50
+
+// ═══ Storage helpers ════════════════════════════════════════════════════════
 const STORAGE_KEY = 'swiggy_bulk_cart'
 
 function loadFromStorage() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? JSON.parse(raw) : { items: [], restaurantId: null }
+    if (!raw) return { items: [], restaurantId: null, numberOfPeople: GUEST_MIN }
+    const parsed = JSON.parse(raw)
+    // Back-compat: older saves may not have numberOfPeople
+    return {
+      items:         parsed.items         ?? [],
+      restaurantId:  parsed.restaurantId  ?? null,
+      numberOfPeople: parsed.numberOfPeople ?? GUEST_MIN,
+    }
   } catch {
-    return { items: [], restaurantId: null }
+    return { items: [], restaurantId: null, numberOfPeople: GUEST_MIN }
   }
 }
 
 function saveToStorage(state) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      items:          state.items,
+      restaurantId:   state.restaurantId,
+      numberOfPeople: state.numberOfPeople,
+    }))
   } catch {
-    // Storage full or unavailable — fail silently
+    // Storage full or unavailable – fail silently
   }
 }
 
-// ─── Reducer ──────────────────────────────────────────────────────────────────
+// ═══ Reducer ═════════════════════════════════════════════════════════════════
 const initialState = loadFromStorage()
 
 function cartReducer(state, action) {
@@ -75,6 +92,7 @@ function cartReducer(state, action) {
           )
         : [...state.items, { ...item, restaurantId }]
       return {
+        ...state,
         items: updatedItems,
         restaurantId: restaurantId,
         _conflict: false,
@@ -84,6 +102,7 @@ function cartReducer(state, action) {
     case 'REMOVE_ITEM': {
       const updatedItems = state.items.filter((i) => i.id !== action.payload)
       return {
+        ...state,
         items: updatedItems,
         restaurantId: updatedItems.length === 0 ? null : state.restaurantId,
         _conflict: false,
@@ -95,6 +114,7 @@ function cartReducer(state, action) {
       if (quantity < 1) {
         const updatedItems = state.items.filter((i) => i.id !== itemId)
         return {
+          ...state,
           items: updatedItems,
           restaurantId: updatedItems.length === 0 ? null : state.restaurantId,
           _conflict: false,
@@ -109,8 +129,42 @@ function cartReducer(state, action) {
       }
     }
 
+    // Likitha's discount module: increment / decrement used in RestaurantDetails / Cart
+    case 'INCREMENT':
+      return {
+        ...state,
+        items: state.items.map((i) =>
+          i.id === action.payload ? { ...i, quantity: i.quantity + 1 } : i
+        ),
+      }
+
+    case 'DECREMENT': {
+      const item = state.items.find((i) => i.id === action.payload)
+      if (!item) return state
+      if (item.quantity <= 1) {
+        const updatedItems = state.items.filter((i) => i.id !== action.payload)
+        return {
+          ...state,
+          items: updatedItems,
+          restaurantId: updatedItems.length === 0 ? null : state.restaurantId,
+        }
+      }
+      return {
+        ...state,
+        items: state.items.map((i) =>
+          i.id === action.payload ? { ...i, quantity: i.quantity - 1 } : i
+        ),
+      }
+    }
+
+    // Guest count – used by Likitha's PeopleSelector and discount calculations
+    case 'SET_PEOPLE': {
+      const clamped = Math.max(GUEST_MIN, Math.min(GUEST_MAX, Number(action.payload)))
+      return { ...state, numberOfPeople: clamped }
+    }
+
     case 'CLEAR_CART':
-      return { items: [], restaurantId: null, _conflict: false }
+      return { items: [], restaurantId: null, numberOfPeople: state.numberOfPeople, _conflict: false }
 
     case 'CLEAR_CONFLICT':
       return { ...state, _conflict: false }
@@ -120,7 +174,7 @@ function cartReducer(state, action) {
   }
 }
 
-// ─── Context ──────────────────────────────────────────────────────────────────
+// ═══ Context ══════════════════════════════════════════════════════════════════
 const CartContext = createContext(null)
 
 export function CartProvider({ children }) {
@@ -128,10 +182,10 @@ export function CartProvider({ children }) {
 
   // Persist to localStorage on every change
   useEffect(() => {
-    saveToStorage({ items: state.items, restaurantId: state.restaurantId })
-  }, [state.items, state.restaurantId])
+    saveToStorage(state)
+  }, [state.items, state.restaurantId, state.numberOfPeople])
 
-  // ── Public API ─────────────────────────────────────────────────────────────
+  // ── Public API ──────────────────────────────────────────────────────────────
 
   /**
    * Add an item to the cart.
@@ -141,7 +195,6 @@ export function CartProvider({ children }) {
    * @returns {{ success: boolean, conflict: boolean }}
    */
   function addToCart(item, restaurantId, quantity = 1) {
-    // Pre-check for conflict before dispatching to give instant feedback
     if (state.restaurantId && state.restaurantId !== restaurantId) {
       return { success: false, conflict: true }
     }
@@ -172,7 +225,7 @@ export function CartProvider({ children }) {
   }
 
   /**
-   * Raw food subtotal in INR — no discounts applied.
+   * Raw food subtotal in INR – no discounts applied.
    * Likitha's module reads this value and applies bulk discount slabs.
    */
   function getCartSubtotal() {
@@ -186,10 +239,20 @@ export function CartProvider({ children }) {
     return state.items.reduce((sum, item) => sum + item.quantity, 0)
   }
 
+  /**
+   * Update the guest count (clamped to 10–50).
+   * Likitha's PeopleSelector calls this via dispatch({ type: 'SET_PEOPLE', payload: n })
+   * or directly via setNumberOfPeople(n).
+   */
+  function setNumberOfPeople(n) {
+    dispatch({ type: 'SET_PEOPLE', payload: n })
+  }
+
   const value = {
-    cartItems: state.items,
+    // Akshaya's API
+    cartItems:        state.items,
     cartRestaurantId: state.restaurantId,
-    hasConflict: state._conflict || false,
+    hasConflict:      state._conflict || false,
     addToCart,
     removeFromCart,
     updateQuantity,
@@ -197,6 +260,25 @@ export function CartProvider({ children }) {
     clearConflict,
     getCartSubtotal,
     getTotalItems,
+
+    // Likitha's additions – guest count + discount integration
+    numberOfPeople:    state.numberOfPeople,
+    setNumberOfPeople,
+    dispatch,          // expose raw dispatch for PeopleSelector / RestaurantDetails
+
+    // Convenience aliases used by Likitha's components
+    cart: {
+      items:          state.items,
+      restaurantId:   state.restaurantId,
+      restaurantName: state.items.length > 0 ? (state.items[0]?.restaurantName ?? '') : '',
+      numberOfPeople: state.numberOfPeople,
+    },
+    get subtotal() {
+      return state.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+    },
+    get totalItems() {
+      return state.items.reduce((sum, item) => sum + item.quantity, 0)
+    },
   }
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
