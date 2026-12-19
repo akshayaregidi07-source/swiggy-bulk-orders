@@ -1,0 +1,60 @@
+.page {
+  min-height: 60vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 20px 60px;
+  background: var(--color-bg);
+}
+
+.card {
+  background: #fff;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+  max-width: 640px;
+  width: 100%;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.header { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.checkIcon { color: var(--color-success); }
+.title { font-size: 1.8rem; font-weight: 800; color: var(--color-text); }
+.subtitle { color: var(--color-text-light); }
+.orderIdBadge {
+  display: flex; align-items: center; gap: 6px;
+  background: #fff3ea; color: var(--color-primary);
+  border-radius: 20px; padding: 6px 16px;
+  font-size: 0.88rem;
+}
+
+.divider { border: none; border-top: 1px solid var(--color-border); }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.section { display: flex; flex-direction: column; gap: 4px; }
+.sectionTitle { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: var(--color-text-light); letter-spacing: 0.05em; margin-bottom: 2px; }
+.section p { font-size: 0.9rem; color: var(--color-text); line-height: 1.5; }
+
+.itemsSection { display: flex; flex-direction: column; gap: 8px; }
+.itemRow { display: flex; justify-content: space-between; font-size: 0.88rem; }
+.itemRow span:last-child { font-weight: 600; }
+
+.pricingSection { display: flex; flex-direction: column; gap: 8px; }
+.pricingRow { display: flex; justify-content: space-between; font-size: 0.9rem; }
+.discountRow { color: var(--color-success); font-weight: 600; }
+.totalRow { font-size: 1.05rem; font-weight: 800; }
+.savings {
+  background: #e8f5ed;
+  color: var(--color-success);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.notFound { padding: 60px; text-align: center; }

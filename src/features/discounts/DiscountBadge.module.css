@@ -1,0 +1,13 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #e8f5ed;
+  color: var(--color-success);
+  font-weight: 700;
+  border-radius: 4px;
+  border: 1px solid #c3e6cb;
+}
+.sm  { font-size: 0.7rem;  padding: 2px 7px; }
+.md  { font-size: 0.8rem;  padding: 4px 10px; }
+.lg  { font-size: 0.9rem;  padding: 6px 12px; }
