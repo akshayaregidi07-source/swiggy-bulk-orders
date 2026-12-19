@@ -1,0 +1,19 @@
+{
+  "name": "swiggy-bulk-orders-server",
+  "version": "1.0.0",
+  "description": "Backend for Swiggy Bulk Orders — MCP client + Smart Bulk Order Assistant",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "openai": "^4.67.3",
+    "pkce-challenge": "^4.1.0"
+  }
+}
