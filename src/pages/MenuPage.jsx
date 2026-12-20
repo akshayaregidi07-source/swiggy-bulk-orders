@@ -14,9 +14,8 @@ import React, { useState, useEffect } from 'react'
 import { useParams, useLocation, Link, useNavigate } from 'react-router-dom'
 import { getRestaurantById } from '../data/restaurants'
 import Menu from '../features/ordering/Menu'
-import { useCart } from '../context/CartContext'
-import { useGuestCount } from '../context/GuestCountContext'
-import { ChevronLeft, Star, Clock, Users, ShoppingCart } from 'lucide-react'
+import { useCart, PEOPLE_MIN, PEOPLE_MAX, PEOPLE_DEFAULT, getDiscountPct, getRestaurantSlabs, DEFAULT_DISCOUNT_SLAB } from '../context/CartContext'
+import { ChevronLeft, Star, Clock, Users, ShoppingCart, Tag, Search, X } from 'lucide-react'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function formatINR(amount) {
@@ -39,39 +38,70 @@ function VegDot({ isVeg }) {
   )
 }
 
-// ─── ADD / quantity controls for a single item ───────────────────────────────
+// ─── ADD / quantity controls for a single item (live menu) ──────────────────
 function ItemControls({ item, restaurantId }) {
-  const { cartItems, addToCart, updateQuantity } = useCart()
+  const { cartItems, addToCart, updatePeopleCount, removeFromCart } = useCart()
   const entry = cartItems.find(c => c.id === item.id)
-  const qty = entry?.quantity || 0
+  const isInCart = !!entry
+  const [localPeople, setLocalPeople] = useState(entry?.peopleCount || PEOPLE_DEFAULT)
+
+  const activePeople = isInCart ? entry.peopleCount : localPeople
+  const pct = getDiscountPct(restaurantId, activePeople)
 
   function handleAdd() {
     addToCart({
       id: item.id, name: item.name, price: item.price,
       image: item.image || '', isVeg: item.isVeg,
-    }, restaurantId, 1)
+    }, restaurantId, localPeople)
   }
 
-  if (qty === 0) {
+  if (!isInCart) {
     return (
-      <button
-        onClick={handleAdd}
-        style={{
-          position: 'absolute', bottom: -12, left: '50%',
-          transform: 'translateX(-50%)',
-          background: '#fff', color: '#FC8019',
-          border: '1.5px solid #FC8019', borderRadius: 6,
-          padding: '4px 18px', fontWeight: 700,
-          fontSize: '0.82rem', cursor: 'pointer',
-          whiteSpace: 'nowrap',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
-        }}
-      >
-        ADD
-      </button>
+      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4 }}>
+        {/* People stepper */}
+        <div style={{ display:'flex', alignItems:'center', gap:4, fontSize:'0.68rem', color:'#686b78', marginBottom:2 }}>
+          <Users size={10} /> People
+        </div>
+        <div style={{
+          display:'flex', alignItems:'center', background:'#FC8019', borderRadius:6,
+          overflow:'hidden', width:96, height:30,
+        }}>
+          <button onClick={() => setLocalPeople(p => Math.max(PEOPLE_MIN, p-1))}
+            disabled={localPeople <= PEOPLE_MIN}
+            style={{ flex:'0 0 28px', background:'none', border:'none', color:'#fff',
+              fontWeight:700, fontSize:'0.9rem', cursor:'pointer' }}>−</button>
+          <span style={{ flex:1, textAlign:'center', color:'#fff', fontWeight:700, fontSize:'0.78rem' }}>{localPeople}</span>
+          <button onClick={() => setLocalPeople(p => Math.min(PEOPLE_MAX, p+1))}
+            disabled={localPeople >= PEOPLE_MAX}
+            style={{ flex:'0 0 28px', background:'none', border:'none', color:'#fff',
+              fontWeight:700, fontSize:'0.9rem', cursor:'pointer' }}>+</button>
+        </div>
+        {pct > 0 && (
+          <span style={{ fontSize:'0.65rem', color:'#267E3E', fontWeight:700, background:'#e8f5e9',
+            border:'1px solid #c3e6d0', borderRadius:999, padding:'1px 6px' }}>
+            {pct}% OFF
+          </span>
+        )}
+        <button
+          onClick={handleAdd}
+          style={{
+            position: 'absolute', bottom: -12, left: '50%',
+            transform: 'translateX(-50%)',
+            background: '#fff', color: '#FC8019',
+            border: '1.5px solid #FC8019', borderRadius: 6,
+            padding: '4px 18px', fontWeight: 700,
+            fontSize: '0.82rem', cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+          }}
+        >
+          ADD
+        </button>
+      </div>
     )
   }
 
+  // In-cart: adjust people count
   return (
     <div style={{
       position: 'absolute', bottom: -12, left: '50%',
@@ -82,69 +112,84 @@ function ItemControls({ item, restaurantId }) {
       boxShadow: '0 2px 8px rgba(252,128,25,0.35)',
     }}>
       <button
-        onClick={() => updateQuantity(item.id, qty - 1)}
-        style={{
-          background: 'none', border: 'none', color: '#fff',
-          fontWeight: 700, fontSize: '1.1rem', cursor: 'pointer',
-          padding: 0, lineHeight: 1,
+        onClick={() => {
+          if (entry.peopleCount <= PEOPLE_MIN) removeFromCart(item.id)
+          else updatePeopleCount(item.id, entry.peopleCount - 1)
         }}
-      >−</button>
+        style={{ background: 'none', border: 'none', color: '#fff', fontWeight: 700, fontSize: '1.1rem', cursor: 'pointer', padding: 0, lineHeight: 1 }}>
+        −
+      </button>
       <span style={{ color: '#fff', fontWeight: 700, fontSize: '0.85rem', minWidth: 14, textAlign: 'center' }}>
-        {qty}
+        {entry.peopleCount}
       </span>
       <button
-        onClick={handleAdd}
-        style={{
-          background: 'none', border: 'none', color: '#fff',
-          fontWeight: 700, fontSize: '1.1rem', cursor: 'pointer',
-          padding: 0, lineHeight: 1,
-        }}
-      >+</button>
+        onClick={() => updatePeopleCount(item.id, entry.peopleCount + 1)}
+        disabled={entry.peopleCount >= PEOPLE_MAX}
+        style={{ background: 'none', border: 'none', color: '#fff', fontWeight: 700, fontSize: '1.1rem', cursor: 'pointer', padding: 0, lineHeight: 1 }}>
+        +
+      </button>
     </div>
   )
 }
 
-// ─── Fallback ADD controls (no image) ────────────────────────────────────────
+// ─── Fallback ADD controls (no image) — inline in live menu ─────────────────
 function ItemControlsInline({ item, restaurantId }) {
-  const { cartItems, addToCart, updateQuantity } = useCart()
+  const { cartItems, addToCart, updatePeopleCount, removeFromCart } = useCart()
   const entry = cartItems.find(c => c.id === item.id)
-  const qty = entry?.quantity || 0
+  const isInCart = !!entry
+  const [localPeople, setLocalPeople] = useState(entry?.peopleCount || PEOPLE_DEFAULT)
+  const pct = getDiscountPct(restaurantId, isInCart ? entry.peopleCount : localPeople)
 
-  if (qty === 0) {
+  if (!isInCart) {
     return (
-      <button
-        onClick={() => addToCart({
-          id: item.id, name: item.name, price: item.price,
-          image: '', isVeg: item.isVeg,
-        }, restaurantId, 1)}
-        style={{
-          background: '#fff', color: '#FC8019',
-          border: '1.5px solid #FC8019', borderRadius: 6,
-          padding: '5px 20px', fontWeight: 700,
-          fontSize: '0.82rem', cursor: 'pointer', flexShrink: 0,
-        }}
-      >
-        ADD
-      </button>
+      <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+        {/* mini stepper */}
+        <div style={{ display:'flex', alignItems:'center', background:'#F7F7F7', border:'1px solid #E9E9EB', borderRadius:6, overflow:'hidden' }}>
+          <button onClick={() => setLocalPeople(p => Math.max(PEOPLE_MIN, p-1))}
+            disabled={localPeople <= PEOPLE_MIN}
+            style={{ width:28, height:32, background:'none', border:'none', fontWeight:700, fontSize:'0.9rem', cursor:'pointer', color:'#282C3F' }}>−</button>
+          <span style={{ width:30, textAlign:'center', fontSize:'0.8rem', fontWeight:700, color:'#282C3F' }}>{localPeople}</span>
+          <button onClick={() => setLocalPeople(p => Math.min(PEOPLE_MAX, p+1))}
+            disabled={localPeople >= PEOPLE_MAX}
+            style={{ width:28, height:32, background:'none', border:'none', fontWeight:700, fontSize:'0.9rem', cursor:'pointer', color:'#282C3F' }}>+</button>
+        </div>
+        {pct > 0 && <span style={{ fontSize:'0.65rem', color:'#267E3E', fontWeight:700 }}>{pct}%OFF</span>}
+        <button
+          onClick={() => addToCart({
+            id: item.id, name: item.name, price: item.price,
+            image: '', isVeg: item.isVeg,
+          }, restaurantId, localPeople)}
+          style={{
+            background: '#fff', color: '#FC8019',
+            border: '1.5px solid #FC8019', borderRadius: 6,
+            padding: '5px 20px', fontWeight: 700,
+            fontSize: '0.82rem', cursor: 'pointer', flexShrink: 0,
+          }}
+        >
+          ADD
+        </button>
+      </div>
     )
   }
 
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 10,
-      background: '#FC8019', borderRadius: 6, padding: '5px 10px', flexShrink: 0,
-    }}>
-      <button onClick={() => updateQuantity(item.id, qty - 1)}
-        style={{ background: 'none', border: 'none', color: '#fff', fontWeight: 700, fontSize: '1.1rem', cursor: 'pointer', padding: 0 }}>
-        −
-      </button>
-      <span style={{ color: '#fff', fontWeight: 700, fontSize: '0.85rem', minWidth: 14, textAlign: 'center' }}>{qty}</span>
-      <button onClick={() => addToCart({
-        id: item.id, name: item.name, price: item.price, image: '', isVeg: item.isVeg,
-      }, restaurantId, 1)}
-        style={{ background: 'none', border: 'none', color: '#fff', fontWeight: 700, fontSize: '1.1rem', cursor: 'pointer', padding: 0 }}>
-        +
-      </button>
+    <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+      <div style={{ display:'flex', alignItems:'center', gap:10,
+        background:'#FC8019', borderRadius:6, padding:'5px 10px', flexShrink:0 }}>
+        <button onClick={() => {
+          if (entry.peopleCount <= PEOPLE_MIN) removeFromCart(item.id)
+          else updatePeopleCount(item.id, entry.peopleCount - 1)
+        }}
+          style={{ background:'none', border:'none', color:'#fff', fontWeight:700, fontSize:'1.1rem', cursor:'pointer', padding:0 }}>
+          −
+        </button>
+        <span style={{ color:'#fff', fontWeight:700, fontSize:'0.85rem', minWidth:14, textAlign:'center' }}>{entry.peopleCount}</span>
+        <button onClick={() => updatePeopleCount(item.id, entry.peopleCount + 1)}
+          disabled={entry.peopleCount >= PEOPLE_MAX}
+          style={{ background:'none', border:'none', color:'#fff', fontWeight:700, fontSize:'1.1rem', cursor:'pointer', padding:0 }}>
+          +
+        </button>
+      </div>
     </div>
   )
 }
@@ -152,12 +197,12 @@ function ItemControlsInline({ item, restaurantId }) {
 // ─── Live MCP menu page ───────────────────────────────────────────────────────
 function LiveMenuPage({ restaurant }) {
   const navigate = useNavigate()
-  const { getTotalItems, getCartSubtotal } = useCart()
-  const { guestCount } = useGuestCount()
+  const { getTotalItems, getCartTotals } = useCart()
 
   const [menu, setMenu] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [searchQuery, setSearchQuery] = useState('')
 
   const totalItems = getTotalItems()
 
@@ -222,6 +267,20 @@ function LiveMenuPage({ restaurant }) {
     : restaurant.cuisines || ''
   const rating = restaurant.avgRating ? Number(restaurant.avgRating).toFixed(1) : null
   const categories = getCategories()
+
+  // ── Filter categories by search query ─────────────────────────────────────
+  const filteredCategories = searchQuery.trim()
+    ? categories
+        .map(cat => ({
+          ...cat,
+          items: cat.items.filter(item => {
+            const q = searchQuery.toLowerCase()
+            return item.name.toLowerCase().includes(q) ||
+              (item.description || '').toLowerCase().includes(q)
+          }),
+        }))
+        .filter(cat => cat.items.length > 0)
+    : categories
 
   return (
     <div style={{ minHeight: '100vh', background: '#F7F7F7' }}>
@@ -308,18 +367,18 @@ function LiveMenuPage({ restaurant }) {
         </div>
       )}
 
-      {/* ── Guest count + live badge ────────────────────────────────────── */}
+      {/* ── Bulk discount info bar ──────────────────────────────────────── */}
       <div style={{
-        background: '#fff', padding: '10px 20px', display: 'flex',
-        alignItems: 'center', gap: 8, borderBottom: '1px solid #E9E9EB',
+        background: '#FFF3E0', padding: '10px 20px', display: 'flex',
+        alignItems: 'center', gap: 8, borderBottom: '1px solid #fcdcb3',
         fontSize: '0.84rem',
       }}>
-        <Users size={14} color="#FC8019" />
+        <Tag size={14} color="#FC8019" />
         <span style={{ color: '#282C3F', flex: 1 }}>
-          Ordering for <strong style={{ color: '#FC8019' }}>{guestCount} people</strong>
+          <strong style={{ color: '#FC8019' }}>Per-item bulk discounts</strong> — select people count per dish
         </span>
         <span style={{
-          background: '#FFF3E0', color: '#FC8019', fontSize: '0.72rem',
+          background: '#e8f5e9', color: '#267E3E', fontSize: '0.72rem',
           fontWeight: 600, padding: '2px 8px', borderRadius: 4,
         }}>
           ● Live Swiggy Menu
@@ -327,7 +386,45 @@ function LiveMenuPage({ restaurant }) {
       </div>
 
       {/* ── Menu content ───────────────────────────────────────────────── */}
-      <div style={{ maxWidth: 820, margin: '0 auto', padding: '20px 16px 80px' }}>
+      <div style={{ maxWidth: 820, margin: '0 auto', padding: '0 0 80px' }}>
+
+        {/* Search bar */}
+        {!loading && !error && categories.length > 0 && (
+          <div style={{ padding: '10px 16px', background: '#fff', borderBottom: '1px solid #E9E9EB' }}>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              background: '#F7F7F7', border: '1.5px solid #E9E9EB',
+              borderRadius: 10, padding: '8px 12px',
+            }}
+              onFocus={e => e.currentTarget.style.borderColor = '#FC8019'}
+              onBlur={e => e.currentTarget.style.borderColor = '#E9E9EB'}
+            >
+              <Search size={15} color="#93959F" style={{ flexShrink: 0 }} />
+              <input
+                type="text"
+                placeholder="Search dishes, food items…"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                style={{
+                  flex: 1, border: 'none', background: 'none',
+                  fontSize: '0.88rem', color: '#282C3F', outline: 'none',
+                }}
+                aria-label="Search menu items"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#93959F', padding: 0, display: 'flex' }}
+                  aria-label="Clear search"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div style={{ padding: '20px 16px' }}>
 
         {loading && (
           <div style={{ textAlign: 'center', padding: '56px 0', color: '#686b78' }}>
@@ -355,12 +452,27 @@ function LiveMenuPage({ restaurant }) {
         )}
 
         {!loading && !error && (
-          categories.length === 0 ? (
-            <p style={{ color: '#686b78', textAlign: 'center', padding: '40px 0' }}>
-              No menu items available for this restaurant right now.
-            </p>
+          filteredCategories.length === 0 ? (
+            searchQuery.trim() ? (
+              <div style={{ textAlign: 'center', padding: '48px 20px' }}>
+                <div style={{ fontSize: '2.5rem', marginBottom: 12 }}>🔍</div>
+                <p style={{ color: '#686b78', fontWeight: 500, marginBottom: 12 }}>
+                  No dishes match "{searchQuery}"
+                </p>
+                <button onClick={() => setSearchQuery('')} style={{
+                  background: '#FC8019', color: '#fff', border: 'none', borderRadius: 8,
+                  padding: '8px 20px', fontWeight: 700, cursor: 'pointer', fontSize: '0.85rem',
+                }}>
+                  Clear Search
+                </button>
+              </div>
+            ) : (
+              <p style={{ color: '#686b78', textAlign: 'center', padding: '40px 0' }}>
+                No menu items available for this restaurant right now.
+              </p>
+            )
           ) : (
-            categories.map(cat => (
+            filteredCategories.map(cat => (
               <section key={cat.name} style={{ marginBottom: 32 }}>
                 <h2 style={{
                   fontSize: '1rem', fontWeight: 700, color: '#282C3F',
@@ -428,6 +540,7 @@ function LiveMenuPage({ restaurant }) {
             ))
           )
         )}
+        </div>
       </div>
 
       {/* ── Floating cart bar ──────────────────────────────────────────── */}
@@ -447,7 +560,7 @@ function LiveMenuPage({ restaurant }) {
             {totalItems} {totalItems === 1 ? 'item' : 'items'}
           </span>
           <span>View Cart</span>
-          <span>{formatINR(getCartSubtotal())}</span>
+          <span>{formatINR(getCartTotals().finalTotal)}</span>
         </Link>
       )}
     </div>

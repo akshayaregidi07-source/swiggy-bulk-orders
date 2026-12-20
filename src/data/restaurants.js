@@ -36,7 +36,8 @@
  * }
  */
 
-// ─── Discount slabs (Likitha's module reads these) ───────────────────────────
+// ─── Legacy global discount slabs (kept for backward compat) ─────────────────
+// Per-restaurant slabs are now in CartContext.RESTAURANT_DISCOUNTS.
 export const discountSlabs = [
   { minPeople: 10, maxPeople: 19, discountPercent: 5 },
   { minPeople: 20, maxPeople: 29, discountPercent: 10 },

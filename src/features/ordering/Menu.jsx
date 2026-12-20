@@ -14,9 +14,8 @@
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { Star, Clock, Users, AlertCircle, X, ShoppingCart } from 'lucide-react'
+import { Star, Clock, Users, AlertCircle, X, ShoppingCart, Search } from 'lucide-react'
 import { useCart } from '../../context/CartContext'
-import { useGuestCount } from '../../context/GuestCountContext'
 import FoodItem from './FoodItem'
 import './ordering.css'
 
@@ -59,11 +58,11 @@ function ConflictToast({ restaurantName, onClose }) {
 }
 
 // ─── Sticky cart summary sidebar ──────────────────────────────────────────────
-function CartSummaryPanel({ cartItems, cartRestaurantId, restaurantId, getCartSubtotal, getTotalItems }) {
+function CartSummaryPanel({ cartItems, cartRestaurantId, restaurantId, getCartTotals, getTotalItems }) {
   const isThisRestaurant = cartRestaurantId === restaurantId
   const relevantItems = isThisRestaurant ? cartItems : []
   const totalItems = relevantItems.reduce((s, i) => s + i.quantity, 0)
-  const subtotal = isThisRestaurant ? getCartSubtotal() : 0
+  const totals = isThisRestaurant ? getCartTotals() : { subtotal: 0, totalDiscount: 0, finalTotal: 0 }
 
   return (
     <aside className="cart-summary-panel" aria-label="Cart summary">
@@ -86,11 +85,7 @@ function CartSummaryPanel({ cartItems, cartRestaurantId, restaurantId, getCartSu
           <div className="cart-summary-panel__items">
             {relevantItems.map((item) => (
               <div className="cart-summary-row" key={item.id}>
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="cart-summary-row__img"
-                />
+                <img src={item.image} alt={item.name} className="cart-summary-row__img" />
                 <div className="cart-summary-row__info">
                   <div className="cart-summary-row__name">{item.name}</div>
                   <div className="cart-summary-row__unit-price">
@@ -106,9 +101,15 @@ function CartSummaryPanel({ cartItems, cartRestaurantId, restaurantId, getCartSu
 
           <div className="cart-summary-panel__footer">
             <div className="cart-summary-panel__subtotal">
-              <span className="cart-summary-panel__subtotal-label">Food subtotal</span>
-              <span className="cart-summary-panel__subtotal-value">{formatINR(subtotal)}</span>
+              <span className="cart-summary-panel__subtotal-label">Subtotal</span>
+              <span className="cart-summary-panel__subtotal-value">{formatINR(totals.subtotal)}</span>
             </div>
+            {totals.totalDiscount > 0 && (
+              <div className="cart-summary-panel__subtotal" style={{ color: '#267E3E' }}>
+                <span>Discount</span>
+                <span>−{formatINR(totals.totalDiscount)}</span>
+              </div>
+            )}
             <Link to="/cart" className="cart-summary-panel__cta">
               Review Cart →
             </Link>
@@ -121,15 +122,31 @@ function CartSummaryPanel({ cartItems, cartRestaurantId, restaurantId, getCartSu
 
 // ─── Main Menu component ──────────────────────────────────────────────────────
 export default function Menu({ restaurant }) {
-  const { cartItems, cartRestaurantId, getCartSubtotal, getTotalItems, clearCart } = useCart()
-  const { guestCount } = useGuestCount()
+  const { cartItems, cartRestaurantId, getCartTotals, getTotalItems, clearCart } = useCart()
   const [activeCategory, setActiveCategory] = useState(null)
   const [showConflict, setShowConflict] = useState(false)
   const [conflictSource, setConflictSource] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const categoryRefs = useRef({})
 
   const grouped = groupByCategory(restaurant.menu)
   const categories = Object.keys(grouped)
+
+  // ── Filtered categories based on search ─────────────────────────────────
+  const filteredCategories = searchQuery.trim()
+    ? categories
+        .map(cat => ({
+          name: cat,
+          items: grouped[cat].filter(item => {
+            const q = searchQuery.toLowerCase()
+            return (
+              item.name.toLowerCase().includes(q) ||
+              (item.description || '').toLowerCase().includes(q)
+            )
+          }),
+        }))
+        .filter(cat => cat.items.length > 0)
+    : categories.map(cat => ({ name: cat, items: grouped[cat] }))
 
   // Set first category as default active
   useEffect(() => {
@@ -195,13 +212,11 @@ export default function Menu({ restaurant }) {
           </div>
         </div>
       </section>
-      {/* Guest count banner */}
+      {/* Bulk discount info bar */}
       <div className="menu-guest-bar">
-        <Users size={14} color="#FC8019" />
         <span className="menu-guest-bar__text">
-          Ordering for <strong>{guestCount} people</strong>
+          🏷️ <strong>Bulk discounts available</strong> — select people count per item to apply
         </span>
-        <a href="/bulk-orders" className="menu-guest-bar__change">Change</a>
       </div>
 
       {/* Category pills */}
@@ -219,13 +234,40 @@ export default function Menu({ restaurant }) {
         </div>
       </nav>
 
+      {/* Search bar */}
+      <div className="menu-search-wrap">
+        <div className="menu-search-input-row">
+          <Search size={15} color="#93959F" style={{ flexShrink: 0 }} />
+          <input
+            className="menu-search-input"
+            type="text"
+            placeholder="Search dishes, food items…"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            aria-label="Search menu items"
+          />
+          {searchQuery && (
+            <button className="menu-search-clear" onClick={() => setSearchQuery('')} aria-label="Clear search">
+              <X size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Menu body */}
       <div className="menu-body">
         {/* Food sections */}
         <div>
-          {categories.map((cat) => {
-            const items = grouped[cat]
-            return (
+          {searchQuery.trim() && filteredCategories.length === 0 ? (
+            <div className="menu-search-empty">
+              <div className="menu-search-empty__icon">🔍</div>
+              <p className="menu-search-empty__text">No dishes match "{searchQuery}"</p>
+              <button className="menu-search-empty__btn" onClick={() => setSearchQuery('')}>
+                Clear Search
+              </button>
+            </div>
+          ) : (
+            filteredCategories.map(({ name: cat, items }) => (
               <section
                 key={cat}
                 className="menu-section"
@@ -246,8 +288,8 @@ export default function Menu({ restaurant }) {
                   />
                 ))}
               </section>
-            )
-          })}
+            ))
+          )}
         </div>
 
         {/* Sticky cart sidebar */}
@@ -255,7 +297,7 @@ export default function Menu({ restaurant }) {
           cartItems={cartItems}
           cartRestaurantId={cartRestaurantId}
           restaurantId={restaurant.id}
-          getCartSubtotal={getCartSubtotal}
+          getCartTotals={getCartTotals}
           getTotalItems={getTotalItems}
         />
       </div>
@@ -273,7 +315,7 @@ export default function Menu({ restaurant }) {
         <Link to="/cart" className="menu-float-cart">
           <span className="menu-float-cart__count">{getTotalItems()} items</span>
           <span className="menu-float-cart__label">View Cart</span>
-          <span className="menu-float-cart__price">{formatINR(getCartSubtotal())}</span>
+          <span className="menu-float-cart__price">{formatINR(getCartTotals().finalTotal)}</span>
         </Link>
       )}
     </div>

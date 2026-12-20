@@ -6,20 +6,17 @@
  * Uses the same dark Swiggy charcoal style.
  *
  * TEAM NOTES:
- *   – Cart badge reads from CartContext.
- *   – Guest pill reads from GuestCountContext.
- *   – Do not remove either import.
+ *   – Cart badge reads from CartContext (item count + discount total).
+ *   – Guest count is now per-item (Phase 2) — global guest pill removed.
  */
 import React from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ShoppingCart, ChevronLeft } from 'lucide-react'
 import { useCart } from '../context/CartContext'
-import { useGuestCount } from '../context/GuestCountContext'
 import './Navbar.css'
 
 export default function Navbar() {
-  const { getTotalItems } = useCart()
-  const { guestCount } = useGuestCount()
+  const { getTotalItems, getCartTotals } = useCart()
   const totalItems = getTotalItems()
   const location = useLocation()
   const navigate = useNavigate()
@@ -28,6 +25,7 @@ export default function Navbar() {
   if (location.pathname === '/') return null
 
   const isCart = location.pathname === '/cart'
+  const totals = totalItems > 0 ? getCartTotals() : null
 
   return (
     <nav className="navbar">
@@ -52,10 +50,12 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Right: guest pill + cart */}
+        {/* Right: cart icon with badge */}
         <div className="navbar__right">
-          {guestCount > 0 && (
-            <span className="navbar__guest-pill">👥 {guestCount}</span>
+          {totals && totals.totalDiscount > 0 && (
+            <span className="navbar__guest-pill" style={{ background: 'rgba(38,126,62,0.25)', color: '#7ee89b', borderColor: '#267E3E' }}>
+              🏷️ Saving on order
+            </span>
           )}
           <Link to="/cart" className="navbar__cart-btn" aria-label="View cart">
             <ShoppingCart size={20} color="#fff" />

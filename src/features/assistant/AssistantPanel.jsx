@@ -20,7 +20,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bot, Send, AlertCircle, Star, Clock, Sparkles } from 'lucide-react'
-import { useGuestCount } from '../../context/GuestCountContext'
 import { queryAssistant, getAssistantStatus } from './assistantApi'
 import './AssistantPanel.css'
 
@@ -138,7 +137,6 @@ function LoadingDots() {
 // ─── Main AssistantPanel ──────────────────────────────────────────────────────
 export default function AssistantPanel() {
   const navigate = useNavigate()
-  const { guestCount } = useGuestCount()
 
   const [inputValue, setInputValue]   = useState('')
   const [isLoading, setIsLoading]     = useState(false)
@@ -174,7 +172,7 @@ export default function AssistantPanel() {
     setResult(null)
 
     try {
-      const data = await queryAssistant(q, guestCount)
+      const data = await queryAssistant(q, 20)   // default 20 people for assistant context
       setResult(data)
     } catch (err) {
       if (err?.code === 'NOT_AUTHENTICATED') {
@@ -185,7 +183,7 @@ export default function AssistantPanel() {
     } finally {
       setIsLoading(false)
     }
-  }, [inputValue, guestCount, isLoading])
+  }, [inputValue, isLoading])
 
   function handleKeyDown(e) {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -258,7 +256,7 @@ export default function AssistantPanel() {
             value={inputValue}
             onChange={e => setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={`E.g. "Find biryani restaurants for ${guestCount} people near Jubilee Hills"`}
+            placeholder={`E.g. "Find biryani restaurants for 20–30 people near Jubilee Hills"`}
             disabled={isLoading}
             rows={1}
             aria-label="Describe your food requirement"

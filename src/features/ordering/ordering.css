@@ -315,10 +315,171 @@
   transform: scale(1.04);
 }
 
-/* Add button (shown when quantity = 0) */
+/* Price row */
+.food-item__price-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Discount badge */
+.food-item__discount-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #e8f5e9;
+  color: #267E3E;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid #c3e6d0;
+}
+
+/* Slab info toggle */
+.food-item__slab-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: opacity 0.15s;
+}
+.food-item__slab-toggle:hover { opacity: 0.75; }
+
+/* Slab hint row */
+.food-item__slab-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.7rem;
+  color: #686b78;
+}
+.food-item__slab-hint span {
+  background: #FFF3E0;
+  border: 1px solid #fcdcb3;
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+.food-item__slab-hint strong { color: var(--color-primary); }
+
+/* Pre-add area: people stepper + ADD button */
+.food-item__pre-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 110px;
+}
+
+/* In-cart area: people stepper + summary */
+.food-item__in-cart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 110px;
+}
+
+/* People label */
+.food-item__people-label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #686b78;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Per-item cart price summary */
+.food-item__cart-price {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1.2;
+}
+.food-item__cart-price--original {
+  font-size: 0.72rem;
+  color: #93959F;
+  text-decoration: line-through;
+}
+.food-item__cart-price--final {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #267E3E;
+}
+
+/* Remove link */
+.food-item__remove-btn {
+  font-size: 0.68rem;
+  color: #c53030;
+  font-weight: 600;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+/* ── People count stepper ───────────────────────────────────────────────── */
+.people-stepper {
+  display: flex;
+  align-items: center;
+  background: var(--color-primary);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  width: 110px;
+  height: 36px;
+}
+
+.people-stepper__btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  transition: background 0.12s;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.people-stepper__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.people-stepper__btn:not(:disabled):hover {
+  background: rgba(255,255,255,0.18);
+}
+
+.people-stepper__count {
+  flex: 1;
+  text-align: center;
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+/* Add button (shown when item not yet in cart) */
 .food-item__add-btn {
   width: 110px;
-  padding: 8px 0;
+  padding: 7px 0;
   background: var(--color-white);
   color: var(--color-primary);
   border: 2px solid var(--color-primary);
@@ -328,6 +489,7 @@
   transition: background 0.15s, color 0.15s;
   text-align: center;
   letter-spacing: 0.3px;
+  cursor: pointer;
 }
 
 .food-item__add-btn:hover {
@@ -980,7 +1142,278 @@
   font-weight: 700;
 }
 
-/* ─── Responsive overrides (already mobile-first, these are safety guards) ── */
+/* ─── Menu search bar ────────────────────────────────────────────────────── */
+.menu-search-wrap {
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid #E9E9EB;
+  position: sticky;
+  top: calc(56px + 48px); /* navbar + category pills */
+  z-index: 9;
+}
+
+.menu-search-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #F7F7F7;
+  border: 1.5px solid #E9E9EB;
+  border-radius: 10px;
+  padding: 8px 12px;
+  transition: border-color 0.15s;
+}
+
+.menu-search-input-row:focus-within {
+  border-color: #FC8019;
+  background: #fff;
+}
+
+.menu-search-input {
+  flex: 1;
+  border: none;
+  background: none;
+  font-size: 0.88rem;
+  color: #282C3F;
+  outline: none;
+  min-width: 0;
+}
+
+.menu-search-input::placeholder { color: #93959F; }
+
+.menu-search-clear {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #93959F;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+.menu-search-clear:hover { color: #282C3F; }
+
+.menu-search-empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: #686b78;
+}
+
+.menu-search-empty__icon { font-size: 2.5rem; margin-bottom: 12px; }
+.menu-search-empty__text { font-size: 0.9rem; font-weight: 500; margin-bottom: 12px; }
+
+.menu-search-empty__btn {
+  background: #FC8019;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+/* ─── Cart v2 item row ───────────────────────────────────────────────────── */
+.cart-item--v2 {
+  flex-wrap: wrap;
+}
+
+.cart-item__info--v2 {
+  flex: 1;
+  min-width: 180px;
+}
+
+/* People count row in cart */
+.cart-item__people-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.cart-item__people-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #686b78;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Discount breakdown toggle */
+.cart-item__breakdown-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.cart-item__breakdown-toggle:hover { opacity: 0.75; }
+
+/* Breakdown table */
+.cart-item__breakdown {
+  margin-top: 8px;
+  background: #F7F7F7;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.78rem;
+}
+
+.cart-item__breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  color: #686b78;
+}
+.cart-item__breakdown-row:last-child { margin-bottom: 0; }
+
+.cart-item__breakdown-row--discount {
+  color: #267E3E;
+  font-weight: 600;
+}
+
+.cart-item__breakdown-row--final {
+  color: #282C3F;
+  font-weight: 700;
+  padding-top: 4px;
+  border-top: 1px dashed #E9E9EB;
+  margin-top: 4px;
+}
+
+/* Right price stack */
+.cart-item__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-left: 8px;
+}
+
+.cart-item__price-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.cart-item__price-original {
+  font-size: 0.75rem;
+  color: #93959F;
+  text-decoration: line-through;
+}
+
+.cart-item__price-final {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #267E3E;
+}
+
+.cart-item__price-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: #e8f5e9;
+  color: #267E3E;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid #c3e6d0;
+}
+
+/* ─── Order summary v2 ───────────────────────────────────────────────────── */
+.cart-order-summary__divider {
+  height: 1px;
+  background: #E9E9EB;
+  margin: 10px 0;
+}
+
+.cart-order-summary__row--discount {
+  color: #267E3E;
+  font-weight: 600;
+}
+
+.cart-order-summary__savings {
+  background: #e8f5e9;
+  border: 1px solid #c3e6d0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #267E3E;
+  margin-top: 10px;
+  text-align: center;
+}
+
+/* Slab reference in order summary */
+.cart-order-summary__slabs {
+  padding: 14px 20px;
+  border-top: 1px solid #E9E9EB;
+  background: #F7F7F7;
+}
+
+.cart-order-summary__slabs-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #282C3F;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.cart-order-summary__slabs-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: #686b78;
+  padding: 3px 0;
+}
+
+.cart-order-summary__slabs-row span:last-child { font-weight: 600; }
+
+.cart-order-summary__slabs-row--top {
+  color: #FC8019;
+}
+
+.cart-order-summary__slabs-row--top span:last-child {
+  color: #FC8019;
+}
+
+/* Small people stepper variant */
+.people-stepper--small {
+  width: 86px;
+  height: 30px;
+}
+
+.people-stepper--small .people-stepper__btn {
+  width: 26px;
+  font-size: 0.9rem;
+}
+
+.people-stepper--small .people-stepper__count {
+  font-size: 0.8rem;
+}
+
+/* ─── Menu search bar ────────────────────────────────────────────────────── */
+.menu-search-wrap { padding: 12px 16px; background: #fff; border-bottom: 1px solid #E9E9EB; }
+.menu-search-input-row { display: flex; align-items: center; gap: 8px; background: #F7F7F7; border: 1.5px solid #E9E9EB; border-radius: 10px; padding: 8px 12px; }
+.menu-search-input-row:focus-within { border-color: #FC8019; }
+.menu-search-input { flex: 1; border: none; background: none; font-size: 0.9rem; color: #282C3F; outline: none; }
+.menu-search-input::placeholder { color: #93959F; }
+.menu-search-clear { background: none; border: none; cursor: pointer; color: #93959F; padding: 0; display: flex; align-items: center; }
+.menu-search-empty { text-align: center; padding: 48px 20px; color: #686b78; }
+.menu-search-empty__icon { font-size: 2.5rem; margin-bottom: 12px; }
+.menu-search-empty__text { font-size: 0.9rem; font-weight: 500; }
+.menu-search-empty__btn { margin-top: 12px; background: #FC8019; color: #fff; border: none; border-radius: 8px; padding: 8px 20px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
 @media (min-width: 480px) {
   .menu-hero { height: 220px; }
   .menu-hero__name { font-size: 1.6rem; }
@@ -992,4 +1425,26 @@
   .food-item__img-wrapper { width: 86px; height: 80px; }
   .food-item { padding: 12px; gap: 10px; }
   .guest-counter__number { font-size: 2rem; }
+}
+
+/* --- Delivery info (Phase 4) ---------------------------------------------- */
+.cart-delivery-info {
+  padding: 14px 20px;
+  border-top: 1px solid #E9E9EB;
+  background: #F7F7F7;
+}
+.cart-delivery-info__title {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.75rem; font-weight: 700; color: #282C3F;
+  text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 10px;
+}
+.cart-delivery-info__row {
+  display: flex; justify-content: space-between;
+  font-size: 0.82rem; color: #686b78; margin-bottom: 6px; gap: 8px;
+}
+.cart-delivery-info__row span:last-child { text-align: right; max-width: 60%; }
+.cart-delivery-info__bulk-note {
+  font-size: 0.72rem; color: #9a6700; background: #FFF8E1;
+  border: 1px solid #ffe082; border-radius: 6px; padding: 6px 10px;
+  margin-top: 8px; line-height: 1.5;
 }

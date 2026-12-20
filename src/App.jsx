@@ -3,19 +3,21 @@
  * SHARED FILE — coordinate changes with the team before modifying.
  *
  * Route ownership:
- *   /                        → Akshaya  (Swiggy home screen — stub for Keerthana)
- *   /bulk-orders             → Akshaya  (Bulk ordering entry — guest count + restaurants)
+ *   /                        → Akshaya  (Swiggy home screen)
+ *   /bulk-orders             → Akshaya  (Bulk ordering entry — restaurants)
  *   /menu/:restaurantId      → Akshaya  (Menu page)
  *   /cart                    → Akshaya  (Cart page)
- *   /checkout                → Yasasvi  (stub)
- *   /order-success           → Yasasvi  (stub)
+ *   /checkout                → Phase 5  (Payment + order summary)
+ *   /order-success           → Phase 5  (Confirmation)
  *
- * Both CartProvider and GuestCountProvider wrap the full app.
+ * CartProvider wraps the full app.
+ * GuestCountProvider kept for backward compat but guest count is now per-item.
  */
 import React from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { CartProvider } from './context/CartContext'
 import { GuestCountProvider } from './context/GuestCountContext'
+import { LocationProvider } from './context/LocationContext'
 import Navbar from './components/Navbar'
 
 import Home         from './pages/Home'
@@ -27,18 +29,20 @@ import OrderSuccess from './pages/OrderSuccess'
 
 export default function App() {
   return (
-    <GuestCountProvider>
-      <CartProvider>
-        <Navbar />
-        <Routes>
-          <Route path="/"                   element={<Home />} />
-          <Route path="/bulk-orders"        element={<BulkOrders />} />
-          <Route path="/menu/:restaurantId" element={<MenuPage />} />
-          <Route path="/cart"               element={<CartPage />} />
-          <Route path="/checkout"           element={<Checkout />} />
-          <Route path="/order-success"      element={<OrderSuccess />} />
-        </Routes>
-      </CartProvider>
-    </GuestCountProvider>
+    <LocationProvider>
+      <GuestCountProvider>
+        <CartProvider>
+          <Navbar />
+          <Routes>
+            <Route path="/"                   element={<Home />} />
+            <Route path="/bulk-orders"        element={<BulkOrders />} />
+            <Route path="/menu/:restaurantId" element={<MenuPage />} />
+            <Route path="/cart"               element={<CartPage />} />
+            <Route path="/checkout"           element={<Checkout />} />
+            <Route path="/order-success"      element={<OrderSuccess />} />
+          </Routes>
+        </CartProvider>
+      </GuestCountProvider>
+    </LocationProvider>
   )
 }

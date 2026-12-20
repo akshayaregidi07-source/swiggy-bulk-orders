@@ -2,43 +2,88 @@
  * CartContext – Bulk Ordering & Cart Management
  * Developer: Akshaya (feature/bulk-ordering)
  *
- * ─── TEAM INTEGRATION NOTES ─────────────────────────────────────────────────
+ * ─── UPDATED: Per-item people count + restaurant-specific bulk discounts ─────
  *
- *  How to consume in any component:
- *    import { useCart } from '../context/CartContext'
- *    const { cartItems, addToCart, removeFromCart, ... } = useCart()
+ * Cart item shape (v2):
+ *   {
+ *     id:           number | string,
+ *     restaurantId: number | string,
+ *     name:         string,
+ *     price:        number,   // INR per serving
+ *     image:        string,
+ *     isVeg:        boolean,
+ *     quantity:     number,   // = peopleCount (auto-set)
+ *     peopleCount:  number,   // 10–50, per item
+ *   }
  *
- *  CartProvider wraps the entire app in App.jsx — no extra setup needed.
+ * Discount shape (from RESTAURANT_DISCOUNTS):
+ *   { slab10to19: number, slab20to29: number, slab30to50: number }
  *
- *  Cart item shape:
- *    {
- *      id:           number,   // food item id
- *      restaurantId: number,
- *      name:         string,
- *      price:        number,   // INR per unit
- *      image:        string,
- *      isVeg:        boolean,
- *      quantity:     number,
- *    }
+ * Exported values / functions:
+ *   cartItems              – array of cart items
+ *   cartRestaurantId       – id of restaurant in cart (null if empty)
+ *   addToCart(item, restaurantId, peopleCount)
+ *   removeFromCart(itemId)
+ *   updatePeopleCount(itemId, newCount) – updates count + quantity together
+ *   clearCart()
+ *   getItemDiscount(item)  – returns { pct, amount, finalPrice }
+ *   getCartTotals()        – { subtotal, totalDiscount, finalTotal, items[] }
+ *   getTotalItems()        – total piece count across all cart items
  *
- *  Exported values / functions:
- *    cartItems          – array of cart items
- *    cartRestaurantId   – id of the restaurant currently in the cart (null if empty)
- *    addToCart(item, restaurantId)  – adds or merges an item
- *    removeFromCart(itemId)
- *    updateQuantity(itemId, newQty) – removes item if newQty < 1
- *    clearCart()
- *    getCartSubtotal()  – returns raw INR subtotal (Likitha applies discounts on top)
- *    getTotalItems()    – total piece count across all cart items
- *
- *  LocalStorage key: 'swiggy_bulk_cart'
- * ─────────────────────────────────────────────────────────────────────────────
+ *   LocalStorage key: 'swiggy_bulk_cart_v2'
  */
 
 import React, { createContext, useContext, useReducer, useEffect } from 'react'
 
+// ─── Per-restaurant bulk discount configuration ───────────────────────────────
+// Each restaurant has independently configurable slabs.
+// slab10to19: discount % for 10–19 people
+// slab20to29: discount % for 20–29 people
+// slab30to50: discount % for 30–50 people
+// Add MCP restaurant IDs as keys when they are discovered live.
+export const RESTAURANT_DISCOUNTS = {
+  // Static demo restaurants
+  1: { slab10to19: 12, slab20to29: 25, slab30to50: 50 },   // Paradise Biryani
+  2: { slab10to19:  5, slab20to29: 15, slab30to50: 30 },   // Punjabi Dhaba
+  3: { slab10to19: 10, slab20to29: 20, slab30to50: 40 },   // Dakshin Express
+  // Live MCP restaurants inherit the DEFAULT slab below
+}
+
+export const DEFAULT_DISCOUNT_SLAB = { slab10to19: 5, slab20to29: 15, slab30to50: 25 }
+
+export const PEOPLE_MIN = 10
+export const PEOPLE_MAX = 50
+export const PEOPLE_DEFAULT = 10
+
+/** Given a restaurant id and a people count, return the discount percentage. */
+export function getDiscountPct(restaurantId, peopleCount) {
+  const slabs = RESTAURANT_DISCOUNTS[restaurantId] || DEFAULT_DISCOUNT_SLAB
+  if (peopleCount >= 30) return slabs.slab30to50
+  if (peopleCount >= 20) return slabs.slab20to29
+  return slabs.slab10to19
+}
+
+/** Return the three slab percentages for a restaurant (for display purposes). */
+export function getRestaurantSlabs(restaurantId) {
+  return RESTAURANT_DISCOUNTS[restaurantId] || DEFAULT_DISCOUNT_SLAB
+}
+
+// ─── Monetary helpers (integer-paise arithmetic, no float drift) ──────────────
+/** Round to 2 decimal places using paise arithmetic. */
+function roundINR(amount) {
+  return Math.round(amount * 100) / 100
+}
+
+export function calcItemDiscount(price, quantity, restaurantId, peopleCount) {
+  const pct = getDiscountPct(restaurantId, peopleCount)
+  const subtotal = price * quantity
+  const discountAmount = roundINR((subtotal * pct) / 100)
+  const finalPrice = roundINR(subtotal - discountAmount)
+  return { pct, subtotal, discountAmount, finalPrice }
+}
+
 // ─── Storage helpers ──────────────────────────────────────────────────────────
-const STORAGE_KEY = 'swiggy_bulk_cart'
+const STORAGE_KEY = 'swiggy_bulk_cart_v2'
 
 function loadFromStorage() {
   try {
@@ -52,9 +97,7 @@ function loadFromStorage() {
 function saveToStorage(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-  } catch {
-    // Storage full or unavailable — fail silently
-  }
+  } catch { /* Storage full — fail silently */ }
 }
 
 // ─── Reducer ──────────────────────────────────────────────────────────────────
@@ -64,21 +107,19 @@ function cartReducer(state, action) {
   switch (action.type) {
     case 'ADD_ITEM': {
       const { item, restaurantId } = action.payload
-      // Block mixing restaurants
       if (state.restaurantId && state.restaurantId !== restaurantId) {
         return { ...state, _conflict: true }
       }
+      const pc = Math.max(PEOPLE_MIN, Math.min(PEOPLE_MAX, item.peopleCount || PEOPLE_DEFAULT))
       const existing = state.items.find((i) => i.id === item.id)
       const updatedItems = existing
         ? state.items.map((i) =>
-            i.id === item.id ? { ...i, quantity: i.quantity + item.quantity } : i
+            i.id === item.id
+              ? { ...i, peopleCount: pc, quantity: pc }
+              : i
           )
-        : [...state.items, { ...item, restaurantId }]
-      return {
-        items: updatedItems,
-        restaurantId: restaurantId,
-        _conflict: false,
-      }
+        : [...state.items, { ...item, restaurantId, peopleCount: pc, quantity: pc }]
+      return { items: updatedItems, restaurantId, _conflict: false }
     }
 
     case 'REMOVE_ITEM': {
@@ -90,9 +131,10 @@ function cartReducer(state, action) {
       }
     }
 
-    case 'UPDATE_QUANTITY': {
-      const { itemId, quantity } = action.payload
-      if (quantity < 1) {
+    case 'UPDATE_PEOPLE_COUNT': {
+      const { itemId, peopleCount } = action.payload
+      const pc = Math.max(PEOPLE_MIN, Math.min(PEOPLE_MAX, Number(peopleCount)))
+      if (pc < PEOPLE_MIN) {
         const updatedItems = state.items.filter((i) => i.id !== itemId)
         return {
           items: updatedItems,
@@ -104,7 +146,7 @@ function cartReducer(state, action) {
         ...state,
         _conflict: false,
         items: state.items.map((i) =>
-          i.id === itemId ? { ...i, quantity } : i
+          i.id === itemId ? { ...i, peopleCount: pc, quantity: pc } : i
         ),
       }
     }
@@ -126,28 +168,21 @@ const CartContext = createContext(null)
 export function CartProvider({ children }) {
   const [state, dispatch] = useReducer(cartReducer, initialState)
 
-  // Persist to localStorage on every change
   useEffect(() => {
     saveToStorage({ items: state.items, restaurantId: state.restaurantId })
   }, [state.items, state.restaurantId])
 
-  // ── Public API ─────────────────────────────────────────────────────────────
-
   /**
-   * Add an item to the cart.
-   * @param {{ id, name, price, image, isVeg }} item
-   * @param {number} restaurantId
-   * @param {number} [quantity=1]
-   * @returns {{ success: boolean, conflict: boolean }}
+   * Add an item with a specific people count.
+   * quantity is automatically set equal to peopleCount.
    */
-  function addToCart(item, restaurantId, quantity = 1) {
-    // Pre-check for conflict before dispatching to give instant feedback
+  function addToCart(item, restaurantId, peopleCount = PEOPLE_DEFAULT) {
     if (state.restaurantId && state.restaurantId !== restaurantId) {
       return { success: false, conflict: true }
     }
     dispatch({
       type: 'ADD_ITEM',
-      payload: { item: { ...item, quantity }, restaurantId },
+      payload: { item: { ...item, peopleCount }, restaurantId },
     })
     return { success: true, conflict: false }
   }
@@ -157,10 +192,17 @@ export function CartProvider({ children }) {
   }
 
   /**
-   * Update quantity. Automatically removes the item if quantity < 1.
+   * Update the people count for an item.
+   * Also updates quantity to match (1 serving per person).
    */
-  function updateQuantity(itemId, quantity) {
-    dispatch({ type: 'UPDATE_QUANTITY', payload: { itemId, quantity } })
+  function updatePeopleCount(itemId, peopleCount) {
+    dispatch({ type: 'UPDATE_PEOPLE_COUNT', payload: { itemId, peopleCount } })
+  }
+
+  // Legacy alias kept so existing code using updateQuantity still compiles.
+  // Routes it to updatePeopleCount.
+  function updateQuantity(itemId, qty) {
+    updatePeopleCount(itemId, qty)
   }
 
   function clearCart() {
@@ -171,17 +213,49 @@ export function CartProvider({ children }) {
     dispatch({ type: 'CLEAR_CONFLICT' })
   }
 
+  /** Per-item discount breakdown. */
+  function getItemDiscount(item) {
+    return calcItemDiscount(
+      item.price,
+      item.quantity,
+      item.restaurantId || state.restaurantId,
+      item.peopleCount || item.quantity || PEOPLE_DEFAULT
+    )
+  }
+
   /**
-   * Raw food subtotal in INR — no discounts applied.
-   * Likitha's module reads this value and applies bulk discount slabs.
+   * Full cart totals with per-item breakdowns.
+   * Returns:
+   *   subtotal        – sum of (price × quantity) before discounts
+   *   totalDiscount   – total discount amount
+   *   finalTotal      – subtotal − totalDiscount
+   *   items           – array of { ...item, pct, discountAmount, finalPrice }
    */
+  function getCartTotals() {
+    let subtotal = 0
+    let totalDiscount = 0
+    const items = state.items.map((item) => {
+      const restId = item.restaurantId || state.restaurantId
+      const pc = item.peopleCount || item.quantity || PEOPLE_DEFAULT
+      const { pct, subtotal: itemSubtotal, discountAmount, finalPrice } =
+        calcItemDiscount(item.price, item.quantity, restId, pc)
+      subtotal += itemSubtotal
+      totalDiscount += discountAmount
+      return { ...item, pct, itemSubtotal, discountAmount, finalPrice }
+    })
+    return {
+      subtotal: roundINR(subtotal),
+      totalDiscount: roundINR(totalDiscount),
+      finalTotal: roundINR(subtotal - totalDiscount),
+      items,
+    }
+  }
+
+  /** Raw subtotal (no discounts) — kept for backward compat. */
   function getCartSubtotal() {
     return state.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
   }
 
-  /**
-   * Total number of individual pieces across all cart items.
-   */
   function getTotalItems() {
     return state.items.reduce((sum, item) => sum + item.quantity, 0)
   }
@@ -192,10 +266,13 @@ export function CartProvider({ children }) {
     hasConflict: state._conflict || false,
     addToCart,
     removeFromCart,
-    updateQuantity,
+    updatePeopleCount,
+    updateQuantity,   // legacy alias
     clearCart,
     clearConflict,
-    getCartSubtotal,
+    getItemDiscount,
+    getCartTotals,
+    getCartSubtotal,  // legacy
     getTotalItems,
   }
 
@@ -204,8 +281,6 @@ export function CartProvider({ children }) {
 
 export function useCart() {
   const ctx = useContext(CartContext)
-  if (!ctx) {
-    throw new Error('useCart must be used inside <CartProvider>')
-  }
+  if (!ctx) throw new Error('useCart must be used inside <CartProvider>')
   return ctx
 }
