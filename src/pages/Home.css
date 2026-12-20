@@ -1,0 +1,450 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Home.css  –  Swiggy mobile home screen
+   Developer: Akshaya (feature/bulk-ordering)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.home {
+  background: #F7F7F7;
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ── A. Dark header ──────────────────────────────────────────────────────── */
+.home-header {
+  background: #1C1C2E;
+  padding: 14px 16px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-header__location {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-header__location-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.home-header__location-type {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.2px;
+}
+
+.home-header__chevron {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.home-header__address {
+  font-size: 0.72rem;
+  color: rgba(255,255,255,0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.home-header__right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.home-header__icon-btn {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background 0.15s;
+}
+
+.home-header__icon-btn:hover,
+.home-header__icon-btn:active {
+  background: rgba(255,255,255,0.1);
+}
+
+/* ── B. Category navigation ──────────────────────────────────────────────── */
+.home-cats {
+  background: #1C1C2E;
+  padding: 0 0 20px;
+}
+
+.home-cats__inner {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 8px;
+}
+
+.home-cats__inner::-webkit-scrollbar { display: none; }
+
+.home-cat {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  position: relative;
+  border-radius: 8px;
+  transition: background 0.15s;
+  min-width: 72px;
+}
+
+.home-cat:active {
+  background: rgba(255,255,255,0.08);
+}
+
+.home-cat__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s;
+}
+
+.home-cat:active .home-cat__icon {
+  transform: scale(0.94);
+}
+
+.home-cat__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.home-cat__label {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: rgba(255,255,255,0.75);
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: 0.1px;
+}
+
+/* Active / selected state */
+.home-cat--active .home-cat__icon {
+  background: rgba(252,128,25,0.2);
+  box-shadow: 0 0 0 2px #FC8019;
+}
+
+.home-cat--active .home-cat__label {
+  color: #FC8019;
+  font-weight: 700;
+}
+
+.home-cat__dot {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #FC8019;
+}
+
+/* ── C. Search bar ───────────────────────────────────────────────────────── */
+.home-search-row {
+  background: #fff;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #E9E9EB;
+}
+
+.home-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #F7F7F7;
+  border: 1px solid #E9E9EB;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.home-search__icon { flex-shrink: 0; }
+.home-search__mic  { flex-shrink: 0; margin-left: auto; }
+
+.home-search__placeholder {
+  flex: 1;
+  font-size: 0.85rem;
+  color: #93959F;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Veg filter toggle */
+.home-veg-toggle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1.5px solid #E9E9EB;
+  background: #fff;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.home-veg-toggle:active {
+  background: #f0faf4;
+  border-color: #267E3E;
+}
+
+.home-veg-toggle__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #267E3E;
+  flex-shrink: 0;
+}
+
+.home-veg-toggle__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #282C3F;
+}
+
+/* ── D. Promo banners ────────────────────────────────────────────────────── */
+.home-banners {
+  padding: 16px 16px 0;
+  overflow: hidden;
+}
+
+.home-banners__track {
+  display: flex;
+  transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+
+.home-banner {
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 110px;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+}
+
+.home-banner__text { flex: 1; }
+
+.home-banner__title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+
+.home-banner__sub {
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.8);
+}
+
+.home-banner__emoji {
+  font-size: 3rem;
+  flex-shrink: 0;
+  margin-left: 12px;
+  line-height: 1;
+}
+
+.home-banners__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.home-banners__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #E9E9EB;
+  transition: background 0.2s, width 0.2s;
+}
+
+.home-banners__dot--active {
+  background: #FC8019;
+  width: 18px;
+  border-radius: 3px;
+}
+
+/* ── E. What's on your mind ──────────────────────────────────────────────── */
+.home-section {
+  padding: 20px 16px 0;
+}
+
+.home-section__title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #282C3F;
+  margin-bottom: 14px;
+}
+
+.home-foodtypes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.home-foodtype {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: var(--ft-bg, #fff);
+  border-radius: 12px;
+  padding: 12px 6px;
+  transition: transform 0.15s, box-shadow 0.15s;
+  border: 1px solid rgba(0,0,0,0.04);
+}
+
+.home-foodtype:active {
+  transform: scale(0.94);
+}
+
+.home-foodtype__emoji { font-size: 1.75rem; line-height: 1; }
+
+.home-foodtype__label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #282C3F;
+  text-align: center;
+}
+
+/* ── Bulk Orders CTA card ────────────────────────────────────────────────── */
+.home-bulk-cta {
+  background: linear-gradient(135deg, #FC8019 0%, #e6701a 100%);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: transform 0.15s;
+  overflow: hidden;
+}
+
+.home-bulk-cta:active { transform: scale(0.98); }
+
+.home-bulk-cta__eyebrow {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: rgba(255,255,255,0.85);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.home-bulk-cta__title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 4px;
+  line-height: 1.25;
+}
+
+.home-bulk-cta__sub {
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.8);
+  margin-bottom: 14px;
+}
+
+.home-bulk-cta__btn {
+  display: inline-block;
+  background: #fff;
+  color: #FC8019;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 7px 16px;
+  border-radius: 999px;
+}
+
+.home-bulk-cta__art {
+  font-size: 3.5rem;
+  flex-shrink: 0;
+  margin-left: 10px;
+  line-height: 1;
+}
+
+/* ── F. Bottom navigation ────────────────────────────────────────────────── */
+.home-bottomnav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  background: #fff;
+  border-top: 1px solid #E9E9EB;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 8px 0 12px;
+  z-index: 200;
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.07);
+}
+
+.home-bottomnav__tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 16px;
+  color: #93959F;
+  transition: color 0.15s;
+  position: relative;
+}
+
+.home-bottomnav__tab span {
+  font-size: 0.65rem;
+  font-weight: 500;
+}
+
+.home-bottomnav__tab--active {
+  color: #FC8019;
+}
+
+.home-bottomnav__tab--active span {
+  font-weight: 700;
+}
+
+.home-bottomnav__badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  background: #FC8019;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+}
