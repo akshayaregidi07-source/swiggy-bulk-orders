@@ -41,19 +41,12 @@
 
 /* ── Body layout ─────────────────────────────────────────────────── */
 .checkout-body {
-  max-width: 900px;
+  max-width: 680px;
   margin: 0 auto;
   padding: 24px 16px 80px;
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 20px;
-}
-
-@media (min-width: 700px) {
-  .checkout-body {
-    grid-template-columns: 1fr 360px;
-    align-items: start;
-  }
 }
 
 /* ── Sections ────────────────────────────────────────────────────── */
@@ -285,8 +278,6 @@
   border-radius: 14px;
   border: 1px solid #E9E9EB;
   overflow: hidden;
-  position: sticky;
-  top: 72px;
 }
 
 .checkout-summary__header {
@@ -308,8 +299,6 @@
 
 .checkout-summary__items {
   padding: 12px 16px;
-  max-height: 280px;
-  overflow-y: auto;
 }
 
 /* Individual order item in summary */

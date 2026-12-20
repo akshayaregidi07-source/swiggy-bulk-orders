@@ -24,6 +24,47 @@ export function LocationProvider({ children }) {
   const [location, setLocationState]   = useState(DEFAULT_LOCATION)
   const [requesting, setRequesting]    = useState(false)
 
+  /**
+   * Reverse-geocode a lat/lng using the free Nominatim API (no API key needed).
+   * Returns a readable label such as "Jubilee Hills, Hyderabad".
+   * Falls back to a friendly message on failure — never shows raw coordinates.
+   */
+  async function reverseGeocode(lat, lng) {
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`
+      const res = await fetch(url, {
+        headers: { 'Accept-Language': 'en', 'User-Agent': 'swiggy-bulk-orders-app' },
+      })
+      if (!res.ok) return 'Detected Location'
+      const data = await res.json()
+      const a = data.address || {}
+      // Prefer the most specific neighbourhood-level field, then fall back to wider areas.
+      const locality =
+        a.neighbourhood ||
+        a.suburb ||
+        a.quarter ||
+        a.city_district ||
+        a.residential ||
+        a.village ||
+        a.town ||
+        a.municipality ||
+        ''
+      const city =
+        a.city ||
+        a.town ||
+        a.village ||
+        a.county ||
+        a.state_district ||
+        ''
+      if (locality && city && locality !== city) return `${locality}, ${city}`
+      if (city) return city
+      if (locality) return locality
+      return data.display_name?.split(',').slice(0, 2).join(',').trim() || 'Detected Location'
+    } catch {
+      return 'Detected Location'
+    }
+  }
+
   const requestGeolocation = useCallback(() => {
     if (!navigator.geolocation) {
       return Promise.reject(new Error('Geolocation is not supported by this browser'))
@@ -31,11 +72,15 @@ export function LocationProvider({ children }) {
     setRequesting(true)
     return new Promise((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
+        async (pos) => {
+          const { latitude, longitude } = pos.coords
+          // Resolve the human-readable name before updating state so the label
+          // is never shown as raw coordinates, even briefly.
+          const label = await reverseGeocode(latitude, longitude)
           const loc = {
-            lat:    pos.coords.latitude,
-            lng:    pos.coords.longitude,
-            label:  `My Location (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`,
+            lat:    latitude,
+            lng:    longitude,
+            label,
             source: 'browser',
           }
           setLocationState(loc)

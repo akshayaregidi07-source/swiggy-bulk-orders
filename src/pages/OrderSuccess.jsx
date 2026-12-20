@@ -104,6 +104,43 @@ export default function OrderSuccess() {
           Order Again
         </Link>
       </div>
+
+      {/* ── Team credits ── */}
+      <div style={{
+        marginTop: 36, textAlign: 'center',
+        borderTop: '1px solid #E9E9EB', paddingTop: 24,
+        maxWidth: 420, width: '100%',
+      }}>
+        <p style={{
+          fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.08em',
+          textTransform: 'uppercase', color: '#93959F', marginBottom: 10,
+        }}>
+          Built by Team
+        </p>
+        <div style={{
+          display: 'flex', flexWrap: 'wrap',
+          justifyContent: 'center', gap: '8px 20px',
+        }}>
+          {['Keerthana', 'Akshaya', 'Likitha', 'Yasasvi'].map((name) => (
+            <span key={name} style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              fontSize: '0.88rem', fontWeight: 600, color: '#282C3F',
+            }}>
+              <span style={{
+                width: 6, height: 6, borderRadius: '50%',
+                background: '#FC8019', display: 'inline-block', flexShrink: 0,
+              }} />
+              {name}
+            </span>
+          ))}
+        </div>
+        <p style={{
+          fontSize: '0.72rem', color: '#93959F', marginTop: 10,
+        }}>
+          Swiggy Food for Thought Hackathon
+        </p>
+      </div>
+
     </main>
   )
 }
