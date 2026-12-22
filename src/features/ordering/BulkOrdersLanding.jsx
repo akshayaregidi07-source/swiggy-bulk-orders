@@ -76,12 +76,18 @@ function useRestaurants(location) {
   const [hasMore, setHasMore]              = useState(false)
 
   async function fetchPage(lat, lng, offset, signal) {
-    const res = await fetch('/api/mcp/search-restaurants', {
+    // Only attach the AbortSignal on browsers that fully support it.
+    // Older browsers (some mobile webviews) throw on an unrecognised signal
+    // property instead of ignoring it, which surfaces as a confusing parse error.
+    const fetchOptions = {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ query: 'restaurant', lat, lng, offset }),
-      signal,
-    })
+    }
+    if (signal && typeof signal.addEventListener === 'function') {
+      fetchOptions.signal = signal
+    }
+    const res = await fetch('/api/mcp/search-restaurants', fetchOptions)
 
     // Read the body as text first so a parse failure tells us what we actually got
     const text = await res.text()
@@ -466,7 +472,7 @@ function RestaurantList({ restaurants, loading, loadingMore, error, isLive, tota
         <div className="bulk-rest-error bulk-rest-error--auth">
           <AlertCircle size={15} />
           <span>Swiggy account not connected. Showing demo restaurants.</span>
-          <a href="http://localhost:3001/auth/start" className="bulk-rest-error__retry" target="_blank" rel="noreferrer">Connect →</a>
+          <a href="/auth/start" className="bulk-rest-error__retry" target="_blank" rel="noreferrer">Connect →</a>
         </div>
       )}
       {error === 'empty' && (
